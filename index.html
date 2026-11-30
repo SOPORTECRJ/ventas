@@ -98,16 +98,32 @@
       cursor: pointer;
       font-weight: 600;
     }
+    .fuente-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .fuente-row input { flex: 1; min-width: 240px; }
+    .btn-sec {
+      padding: 9px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #273549;
+      color: var(--text);
+      cursor: pointer;
+      font-weight: 600;
+    }
   </style>
 </head>
 <body>
   <div class="container">
     <h1>SOPORTE CRJ — Buscador y Cotizador</h1>
-    <div class="sub">Filtra por producto, modelo o código y alterna fórmulas según método de pago.</div>
+    <div id="estado-fuente" class="sub">Cargando catálogo...</div>
 
     <div class="panel">
       <label for="buscador">¿Qué producto, modelo o código buscas?</label>
       <input id="buscador" type="text" placeholder="Ej: router, wr1500, e5400, xc220, m30, dir-2150..." />
+
+      <div class="fuente-row">
+        <input id="url-json" type="text" placeholder="URL opcional de JSON o Google Apps Script (por defecto usa ./catalogo.json)" />
+        <button id="btn-cargar-url" class="btn-sec" type="button">Cargar fuente</button>
+      </div>
 
       <div style="margin-top:12px;">
         <label>Método de pago (activa/desactiva fórmulas):</label>
@@ -121,7 +137,7 @@
       <div class="switches">
         <label><input id="chk-margen" type="checkbox" checked /> Activar ganancia (30%)</label>
         <label><input id="chk-brecha" type="checkbox" checked /> Activar ajuste Binance/BCV</label>
-        <label><input id="chk-cashea" type="checkbox" checked /> Activar recargo Cashea (+10%)</label>
+        <label><input id="chk-cashea" type="checkbox" /> Activar recargo Cashea (+10%)</label>
         <label><input id="chk-comision" type="checkbox" /> Mostrar comisión técnico (20%)</label>
       </div>
 
@@ -149,8 +165,7 @@
   </div>
 
   <script>
-    // Catálogo inicial de prueba (puedes reemplazarlo cargando catalogo.json con fetch('./catalogo.json'))
-    const CATALOGO = [
+    const FALLBACK = [
       { codigo: "206060", modelo: "WR1500", desc: "Router Cudy WR1500 WiFi 6 AX1500 Dual Band 4 Puertos Gigabit 4 Antenas", proveedor: "GAHLTECH (30-11-2026)", precio_base: 30.86 },
       { codigo: "100383", modelo: "E5400", desc: "Router Linksys E5400 AC1200 WiFi 5 Doble Banda 4 LAN / 1 WAN", proveedor: "PAH (30-11-2026)", precio_base: 31.54 },
       { codigo: "001816", modelo: "M15-1", desc: "Router D-Link Eagle Pro AI Mesh AX1500 WiFi 6 (1 Pack)", proveedor: "FIRTS (30-11-2026)", precio_base: 28.00 },
@@ -162,6 +177,7 @@
       { codigo: "209139", modelo: "AX53", desc: "Router TP-Link AX53 AX3000 WiFi 6 Doble Banda Gigabit", proveedor: "GAHLTECH (30-11-2026)", precio_base: 84.35 }
     ];
 
+    let CATALOGO = FALLBACK;
     let metodoPago = "pago_movil";
 
     const $ = (id) => document.getElementById(id);
@@ -169,13 +185,27 @@
     const fmtUsd = (n) => "$" + round2(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const fmtBs = (n) => round2(n).toLocaleString("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " Bs.";
 
+    async function cargarCatalogo(url = "./catalogo.json") {
+      try {
+        const res = await fetch(url, { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        if (!Array.isArray(data) || !data.length) throw new Error("JSON vacío");
+        CATALOGO = data;
+        $("estado-fuente").textContent = `Catálogo cargado desde ${url} (${CATALOGO.length} ítems).`;
+      } catch (err) {
+        CATALOGO = FALLBACK;
+        $("estado-fuente").textContent = `Usando catálogo local de prueba (no se encontró ${url}). Sube catalogo.json o conecta un endpoint.`;
+      }
+      render();
+    }
+
     document.querySelectorAll(".btn-pago").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".btn-pago").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         metodoPago = btn.dataset.pago;
 
-        // Activa o desactiva reglas por defecto según método de pago
         if (metodoPago === "cashea") {
           $("chk-margen").checked = true;
           $("chk-brecha").checked = true;
@@ -191,6 +221,11 @@
         }
         render();
       });
+    });
+
+    $("btn-cargar-url").addEventListener("click", () => {
+      const customUrl = $("url-json").value.trim();
+      cargarCatalogo(customUrl || "./catalogo.json");
     });
 
     ["buscador", "tasa-bcv", "tasa-binance", "margen", "recargo-cashea", "chk-margen", "chk-brecha", "chk-cashea", "chk-comision"]
@@ -249,7 +284,7 @@
       }).join("");
     }
 
-    render();
+    cargarCatalogo();
   </script>
 </body>
 </html>
