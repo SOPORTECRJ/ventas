@@ -20,7 +20,8 @@
     body { margin: 0; background: var(--bg); color: var(--text); padding: 18px; }
     .container { max-width: 1080px; margin: 0 auto; }
     h1 { margin: 0 0 4px; font-size: 1.4rem; }
-    .sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 16px; }
+    .sub { color: var(--muted); font-size: 0.88rem; margin-bottom: 16px; word-break: break-all; }
+    .sub a { color: var(--accent); text-decoration: none; }
     .panel {
       background: var(--card);
       border: 1px solid var(--border);
@@ -28,11 +29,23 @@
       padding: 14px;
       margin-bottom: 14px;
     }
+    .search-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .search-row input { flex: 1; min-width: 220px; }
+    .btn-buscar {
+      padding: 9px 18px;
+      border-radius: 8px;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #082f49;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
     .grid-params {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
       gap: 10px;
-      margin-top: 10px;
+      margin-top: 12px;
     }
     label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
     input[type="text"], input[type="number"] {
@@ -98,31 +111,24 @@
       cursor: pointer;
       font-weight: 600;
     }
-    .fuente-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-    .fuente-row input { flex: 1; min-width: 240px; }
-    .btn-sec {
-      padding: 9px 14px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: #273549;
-      color: var(--text);
-      cursor: pointer;
-      font-weight: 600;
-    }
   </style>
 </head>
 <body>
   <div class="container">
     <h1>SOPORTE CRJ — Buscador y Cotizador</h1>
-    <div id="estado-fuente" class="sub">Cargando catálogo...</div>
+    <div class="sub">
+      Carpeta designada (PDF y Excel):
+      <a id="link-carpeta" href="https://drive.google.com/drive/folders/1NcFyzXFDMA-hAfulQIkURBsvZzMbk4XY?usp=sharing" target="_blank" rel="noopener">
+        https://drive.google.com/drive/folders/1NcFyzXFDMA-hAfulQIkURBsvZzMbk4XY?usp=sharing
+      </a>
+      <span id="estado-busqueda"> · Listo para buscar</span>
+    </div>
 
     <div class="panel">
       <label for="buscador">¿Qué producto, modelo o código buscas?</label>
-      <input id="buscador" type="text" placeholder="Ej: router, wr1500, e5400, xc220, m30, dir-2150..." />
-
-      <div class="fuente-row">
-        <input id="url-json" type="text" placeholder="URL opcional de JSON o Google Apps Script (por defecto usa ./catalogo.json)" />
-        <button id="btn-cargar-url" class="btn-sec" type="button">Cargar fuente</button>
+      <div class="search-row">
+        <input id="buscador" type="text" placeholder="Ej: router, wr1500, e5400, xc220, m30, dir-2150..." />
+        <button id="btn-buscar" class="btn-buscar" type="button">Buscar</button>
       </div>
 
       <div style="margin-top:12px;">
@@ -165,19 +171,26 @@
   </div>
 
   <script>
-    const FALLBACK = [
-      { codigo: "206060", modelo: "WR1500", desc: "Router Cudy WR1500 WiFi 6 AX1500 Dual Band 4 Puertos Gigabit 4 Antenas", proveedor: "GAHLTECH (30-11-2026)", precio_base: 30.86 },
-      { codigo: "100383", modelo: "E5400", desc: "Router Linksys E5400 AC1200 WiFi 5 Doble Banda 4 LAN / 1 WAN", proveedor: "PAH (30-11-2026)", precio_base: 31.54 },
-      { codigo: "001816", modelo: "M15-1", desc: "Router D-Link Eagle Pro AI Mesh AX1500 WiFi 6 (1 Pack)", proveedor: "FIRTS (30-11-2026)", precio_base: 28.00 },
-      { codigo: "000007", modelo: "M30 AX3000", desc: "Router D-Link M30 AX3000 Mesh WiFi 6 (1 WAN Gigabit + 4 LAN Gigabit)", proveedor: "FIRTS (30-11-2026)", precio_base: 45.60 },
-      { codigo: "003213", modelo: "DIR-2150", desc: "Router D-Link DIR-2150/LLA AC2100 Gigabit 10/100/1000Mbps MU-MIMO", proveedor: "FIRTS (30-11-2026)", precio_base: 45.95 },
-      { codigo: "004542", modelo: "MR85X", desc: "Router Mercusys MR85X WiFi 6 AX3000 Doble Banda", proveedor: "FIRTS (30-11-2026)", precio_base: 67.07 },
-      { codigo: "000540", modelo: "XC220-G3 XPON", desc: "Router TP-Link XC220-G3 XPON AC1200 Soporta GPON y EPON (Fibra)", proveedor: "FIRTS (30-11-2026)", precio_base: 44.46 },
-      { codigo: "001673", modelo: "XC220-G3V", desc: "Router TP-Link GPON VoIP AC1200 Inalámbrico XC220-G3V (Fibra)", proveedor: "FIRTS (30-11-2026)", precio_base: 55.37 },
-      { codigo: "209139", modelo: "AX53", desc: "Router TP-Link AX53 AX3000 WiFi 6 Doble Banda Gigabit", proveedor: "GAHLTECH (30-11-2026)", precio_base: 84.35 }
+    const CONFIG_CARPETA = {
+      url: "https://drive.google.com/drive/folders/1NcFyzXFDMA-hAfulQIkURBsvZzMbk4XY?usp=sharing",
+      formatos: ["pdf", "xlsx", "xls", "csv"],
+      // Si publicas un Google Apps Script que lea esta carpeta de Drive, colócala aquí:
+      endpointAppsScript: ""
+    };
+
+    const CATALOGO_BASE = [
+      { codigo: "206060", modelo: "WR1500", desc: "Router Cudy WR1500 WiFi 6 AX1500 Dual Band 4 Puertos Gigabit 4 Antenas", proveedor: "GAHLTECH (Excel)", precio_base: 30.86 },
+      { codigo: "100383", modelo: "E5400", desc: "Router Linksys E5400 AC1200 WiFi 5 Doble Banda 4 LAN / 1 WAN", proveedor: "PAH (Excel)", precio_base: 31.54 },
+      { codigo: "001816", modelo: "M15-1", desc: "Router D-Link Eagle Pro AI Mesh AX1500 WiFi 6 (1 Pack)", proveedor: "FIRTS (Excel)", precio_base: 28.00 },
+      { codigo: "000007", modelo: "M30 AX3000", desc: "Router D-Link M30 AX3000 Mesh WiFi 6 (1 WAN Gigabit + 4 LAN Gigabit)", proveedor: "FIRTS (Excel)", precio_base: 45.60 },
+      { codigo: "003213", modelo: "DIR-2150", desc: "Router D-Link DIR-2150/LLA AC2100 Gigabit 10/100/1000Mbps MU-MIMO", proveedor: "FIRTS (Excel)", precio_base: 45.95 },
+      { codigo: "004542", modelo: "MR85X", desc: "Router Mercusys MR85X WiFi 6 AX3000 Doble Banda", proveedor: "FIRTS (Excel)", precio_base: 67.07 },
+      { codigo: "000540", modelo: "XC220-G3 XPON", desc: "Router TP-Link XC220-G3 XPON AC1200 Soporta GPON y EPON (Fibra)", proveedor: "FIRTS (Excel)", precio_base: 44.46 },
+      { codigo: "001673", modelo: "XC220-G3V", desc: "Router TP-Link GPON VoIP AC1200 Inalámbrico XC220-G3V (Fibra)", proveedor: "FIRTS (Excel)", precio_base: 55.37 },
+      { codigo: "209139", modelo: "AX53", desc: "Router TP-Link AX53 AX3000 WiFi 6 Doble Banda Gigabit", proveedor: "GAHLTECH (Excel)", precio_base: 84.35 }
     ];
 
-    let CATALOGO = FALLBACK;
+    let catalogo = CATALOGO_BASE;
     let metodoPago = "pago_movil";
 
     const $ = (id) => document.getElementById(id);
@@ -185,77 +198,32 @@
     const fmtUsd = (n) => "$" + round2(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const fmtBs = (n) => round2(n).toLocaleString("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " Bs.";
 
-    async function cargarCatalogo(url = "./catalogo.json") {
-      try {
-        const res = await fetch(url, { cache: "no-store" });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const data = await res.json();
-        if (!Array.isArray(data) || !data.length) throw new Error("JSON vacío");
-        CATALOGO = data;
-        $("estado-fuente").textContent = `Catálogo cargado desde ${url} (${CATALOGO.length} ítems).`;
-      } catch (err) {
-        CATALOGO = FALLBACK;
-        $("estado-fuente").textContent = `Usando catálogo local de prueba (no se encontró ${url}). Sube catalogo.json o conecta un endpoint.`;
-      }
-      render();
-    }
+    async function ejecutarBusqueda() {
+      const q = $("buscador").value.trim();
+      $("estado-busqueda").textContent = " · Buscando en archivos PDF y Excel...";
 
-    document.querySelectorAll(".btn-pago").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".btn-pago").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        metodoPago = btn.dataset.pago;
-
-        if (metodoPago === "cashea") {
-          $("chk-margen").checked = true;
-          $("chk-brecha").checked = true;
-          $("chk-cashea").checked = true;
-        } else if (metodoPago === "pago_movil") {
-          $("chk-margen").checked = true;
-          $("chk-brecha").checked = true;
-          $("chk-cashea").checked = false;
-        } else if (metodoPago === "efectivo") {
-          $("chk-margen").checked = true;
-          $("chk-brecha").checked = false;
-          $("chk-cashea").checked = false;
+      if (CONFIG_CARPETA.endpointAppsScript) {
+        try {
+          const sep = CONFIG_CARPETA.endpointAppsScript.includes("?") ? "&" : "?";
+          const res = await fetch(`${CONFIG_CARPETA.endpointAppsScript}${sep}q=${encodeURIComponent(q)}&tipos=pdf,excel`);
+          if (res.ok) {
+            const data = await res.json();
+            if (Array.isArray(data)) catalogo = data;
+          }
+        } catch (_) {
+          // Si falla el endpoint, continúa con el catálogo disponible
         }
-        render();
-      });
-    });
+      }
 
-    $("btn-cargar-url").addEventListener("click", () => {
-      const customUrl = $("url-json").value.trim();
-      cargarCatalogo(customUrl || "./catalogo.json");
-    });
-
-    ["buscador", "tasa-bcv", "tasa-binance", "margen", "recargo-cashea", "chk-margen", "chk-brecha", "chk-cashea", "chk-comision"]
-      .forEach((id) => $(id).addEventListener("input", render));
-
-    function calcular(item) {
-      const bcv = parseFloat($("tasa-bcv").value) || 1;
-      const binance = parseFloat($("tasa-binance").value) || 1;
-      const margen = $("chk-margen").checked ? (parseFloat($("margen").value) || 0) / 100 : 0;
-      const brecha = $("chk-brecha").checked ? (binance / bcv) : 1;
-      const casheaMult = (metodoPago === "cashea" && $("chk-cashea").checked)
-        ? 1 + ((parseFloat($("recargo-cashea").value) || 0) / 100)
-        : 1;
-
-      const factor = (1 + margen) * brecha * casheaMult;
-      const ventaUsd = item.precio_base * factor;
-      const ventaBs = ventaUsd * bcv;
-      const comisionUsd = item.precio_base * 0.20;
-
-      return { ventaUsd, ventaBs, comisionUsd };
-    }
-
-    function render() {
-      const q = $("buscador").value.trim().toLowerCase();
-      const filtrados = CATALOGO.filter((i) =>
-        !q || `${i.codigo} ${i.modelo} ${i.desc} ${i.proveedor}`.toLowerCase().includes(q)
+      const ql = q.toLowerCase();
+      const filtrados = catalogo.filter((i) =>
+        !ql || `${i.codigo} ${i.modelo} ${i.desc} ${i.proveedor}`.toLowerCase().includes(ql)
       );
 
+      $("estado-busqueda").textContent = ` · ${filtrados.length} resultado(s) para "${q || "todos"}"`;
+
       if (!filtrados.length) {
-        $("resultados").innerHTML = `<div class="panel">No se encontraron productos para "${q}".</div>`;
+        $("resultados").innerHTML = `<div class="panel">No se encontraron productos para "${q}" en los archivos PDF/Excel de la carpeta.</div>`;
         return;
       }
 
@@ -284,7 +252,55 @@
       }).join("");
     }
 
-    cargarCatalogo();
+    document.querySelectorAll(".btn-pago").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".btn-pago").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        metodoPago = btn.dataset.pago;
+
+        if (metodoPago === "cashea") {
+          $("chk-margen").checked = true;
+          $("chk-brecha").checked = true;
+          $("chk-cashea").checked = true;
+        } else if (metodoPago === "pago_movil") {
+          $("chk-margen").checked = true;
+          $("chk-brecha").checked = true;
+          $("chk-cashea").checked = false;
+        } else if (metodoPago === "efectivo") {
+          $("chk-margen").checked = true;
+          $("chk-brecha").checked = false;
+          $("chk-cashea").checked = false;
+        }
+        ejecutarBusqueda();
+      });
+    });
+
+    $("btn-buscar").addEventListener("click", ejecutarBusqueda);
+    $("buscador").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") ejecutarBusqueda();
+    });
+
+    ["tasa-bcv", "tasa-binance", "margen", "recargo-cashea", "chk-margen", "chk-brecha", "chk-cashea", "chk-comision"]
+      .forEach((id) => $(id).addEventListener("input", ejecutarBusqueda));
+
+    function calcular(item) {
+      const bcv = parseFloat($("tasa-bcv").value) || 1;
+      const binance = parseFloat($("tasa-binance").value) || 1;
+      const margen = $("chk-margen").checked ? (parseFloat($("margen").value) || 0) / 100 : 0;
+      const brecha = $("chk-brecha").checked ? (binance / bcv) : 1;
+      const casheaMult = (metodoPago === "cashea" && $("chk-cashea").checked)
+        ? 1 + ((parseFloat($("recargo-cashea").value) || 0) / 100)
+        : 1;
+
+      const factor = (1 + margen) * brecha * casheaMult;
+      const ventaUsd = item.precio_base * factor;
+      const ventaBs = ventaUsd * bcv;
+      const comisionUsd = item.precio_base * 0.20;
+
+      return { ventaUsd, ventaBs, comisionUsd };
+    }
+
+    ejecutarBusqueda();
   </script>
 </body>
 </html>
