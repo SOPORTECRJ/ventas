@@ -239,7 +239,7 @@
 
   <script>
     const ENDPOINT_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbyYzt8ki1Ns1Vy_1nG4YOBVekvDusFHShPf1AXbDIIP_2DHQGsIWDZNrlcP8lNHtJkwzg/exec";
-    const LS_CATALOGO = "crj_catalogo_cache_v2";
+    const LS_CATALOGO = "crj_catalogo_cache_v3";
 
     const CATALOGO_RESPALDO = [
       { codigo: "206060", modelo: "WR1500", desc: "Router Cudy WR1500 WiFi 6 AX1500 Dual Band 4 Puertos Gigabit 4 Antenas", proveedor: "GAHLTECH · Excel", archivo: "LISTA DE PRECIO GAHLTECH 30-11- 2026.xlsx", precio_base: 30.86, tipo: "excel" },
@@ -390,24 +390,27 @@
       let origen = "Caché local";
       try {
         const url = `${ENDPOINT_APPS_SCRIPT}?q=${encodeURIComponent(q)}${forceRefresh ? "&refresh=1" : ""}`;
-        const res = await fetch(url, { cache: "no-store" });
+        const res = await fetch(url);
         const rawText = await res.text();
+
         let data = null;
         try {
           data = JSON.parse(rawText);
         } catch (_) {
-          throw new Error("La Web App no devolvió JSON válido.");
+          throw new Error("La respuesta de Apps Script no es JSON (posible bloqueo de acceso o redirección). Revisa 'Quién tiene acceso: Cualquier persona'.");
         }
+
         if (data && data.ok === false) {
           throw new Error("Error en Apps Script: " + (data.error || "desconocido"));
         }
+
         const listaRecibida = Array.isArray(data) ? data : (Array.isArray(data.items) ? data.items : null);
         if (listaRecibida && listaRecibida.length) {
           catalogo = listaRecibida;
           if (!q) guardarCacheLocal(listaRecibida);
           origen = `Drive (${data.totalCarpeta || listaRecibida.length} ítems)`;
-        } else if (Array.isArray(listaRecibida) && listaRecibida.length === 0 && q) {
-          origen = "Drive sin coincidencias";
+        } else if (Array.isArray(listaRecibida) && listaRecibida.length === 0) {
+          origen = "Drive (0 ítems encontrados)";
         }
       } catch (err) {
         mostrarError(String(err.message || err));
