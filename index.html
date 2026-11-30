@@ -18,7 +18,7 @@
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 18px; }
-    .container { max-width: 1080px; margin: 0 auto; }
+    .container { max-width: 1120px; margin: 0 auto; }
     h1 { margin: 0 0 4px; font-size: 1.4rem; }
     .sub { color: var(--muted); font-size: 0.88rem; margin-bottom: 16px; word-break: break-all; }
     .sub a { color: var(--accent); text-decoration: none; }
@@ -41,7 +41,17 @@
       font-weight: 700;
       font-size: 0.95rem;
     }
-    .btn-buscar:disabled { opacity: 0.6; cursor: wait; }
+    .btn-refrescar {
+      padding: 9px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    .btn-buscar:disabled, .btn-refrescar:disabled { opacity: 0.6; cursor: wait; }
     .grid-params {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -63,7 +73,7 @@
       border: 1px solid var(--border);
       background: var(--card-2);
       color: var(--text);
-      padding: 9px 14px;
+      padding: 8px 14px;
       border-radius: 8px;
       cursor: pointer;
       font-weight: 600;
@@ -77,7 +87,7 @@
     .switches label { display: inline-flex; align-items: center; gap: 6px; color: var(--text); cursor: pointer; margin: 0; }
     .resultados {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(295px, 1fr));
       gap: 12px;
     }
     .item {
@@ -91,8 +101,9 @@
       gap: 10px;
     }
     .prov { font-size: 0.78rem; color: var(--accent); font-weight: 700; text-transform: uppercase; }
-    .modelo { font-size: 1rem; font-weight: 700; margin: 2px 0; }
-    .desc { font-size: 0.86rem; color: var(--muted); }
+    .archivo { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+    .modelo { font-size: 1rem; font-weight: 700; margin: 4px 0 2px; }
+    .desc { font-size: 0.85rem; color: var(--muted); }
     .precio-box {
       background: var(--card-2);
       border-radius: 8px;
@@ -122,20 +133,21 @@
       <a href="https://drive.google.com/drive/folders/1NcFyzXFDMA-hAfulQIkURBsvZzMbk4XY?usp=sharing" target="_blank" rel="noopener">
         https://drive.google.com/drive/folders/1NcFyzXFDMA-hAfulQIkURBsvZzMbk4XY?usp=sharing
       </a>
-      <span id="estado-busqueda"> · Listo para buscar</span>
+      <span id="estado-busqueda"> · Listo</span>
     </div>
 
     <div class="panel">
       <label for="buscador">¿Qué producto, modelo o código buscas?</label>
       <div class="search-row">
-        <input id="buscador" type="text" placeholder="Ej: router, wr1500, e5400, xc220, m30, dir-2150..." />
+        <input id="buscador" type="text" placeholder="Ej: router, wr1500, e5400, xc220, flyer, captura..." />
         <button id="btn-buscar" class="btn-buscar" type="button">Buscar</button>
+        <button id="btn-refrescar" class="btn-refrescar" type="button" title="Forzar actualización desde Drive">Refrescar Drive</button>
       </div>
 
       <div style="margin-top:12px;">
-        <label>Tipo de archivo a filtrar:</label>
+        <label>Tipo de archivo:</label>
         <div class="pagos" id="filtros-tipo">
-          <button class="btn-pago active" data-tipo="todos" type="button">Todos (Excel + PDF + Flyers/Capturas)</button>
+          <button class="btn-pago active" data-tipo="todos" type="button">Todos</button>
           <button class="btn-pago" data-tipo="excel" type="button">Excel</button>
           <button class="btn-pago" data-tipo="pdf" type="button">PDF</button>
           <button class="btn-pago" data-tipo="imagen" type="button">Capturas y Flyers</button>
@@ -161,4 +173,239 @@
       <div class="grid-params">
         <div>
           <label for="tasa-bcv">Tasa BCV (Bs./$)</label>
-          <input id="tasa-bcv" type="number" step="0.01" value="
+          <input id="tasa-bcv" type="number" step="0.01" value="928.55" />
+        </div>
+        <div>
+          <label for="tasa-binance">Tasa Binance (Bs./USDT)</label>
+          <input id="tasa-binance" type="number" step="0.01" value="1087.00" />
+        </div>
+        <div>
+          <label for="margen">Margen ganancia (%)</label>
+          <input id="margen" type="number" step="1" value="30" />
+        </div>
+        <div>
+          <label for="recargo-cashea">Recargo Cashea (%)</label>
+          <input id="recargo-cashea" type="number" step="1" value="10" />
+        </div>
+      </div>
+    </div>
+
+    <div id="resultados" class="resultados"></div>
+  </div>
+
+  <script>
+    const ENDPOINT_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbxyjGMI7JAJ6BuBMHRdJqbESe76PkSH0oyYRasXOcDIN68NZcKBM6IBR0G7ijTg2CZz8Q/exec";
+    const LS_CATALOGO = "crj_catalogo_cache_v1";
+    const LS_CONFIG = "crj_config_v1";
+
+    const CATALOGO_RESPALDO = [
+      { codigo: "206060", modelo: "WR1500", desc: "Router Cudy WR1500 WiFi 6 AX1500 Dual Band 4 Puertos Gigabit 4 Antenas", proveedor: "GAHLTECH · Excel", archivo: "LISTA DE PRECIO GAHLTECH.xlsx", precio_base: 30.86, tipo: "excel" },
+      { codigo: "100383", modelo: "E5400", desc: "Router Linksys E5400 AC1200 WiFi 5 Doble Banda 4 LAN / 1 WAN", proveedor: "PAH · Excel", archivo: "LISTA DE PRECIOS PAH.xlsx", precio_base: 31.54, tipo: "excel" },
+      { codigo: "001816", modelo: "M15-1", desc: "Router D-Link Eagle Pro AI Mesh AX1500 WiFi 6 (1 Pack)", proveedor: "FIRTS · PDF", archivo: "first30112026.pdf", precio_base: 28.00, tipo: "pdf" },
+      { codigo: "000540", modelo: "XC220-G3 XPON", desc: "Router TP-Link XC220-G3 XPON AC1200 Soporta GPON y EPON (Fibra)", proveedor: "FIRTS · PDF", archivo: "first30112026.pdf", precio_base: 44.46, tipo: "pdf" }
+    ];
+
+    let catalogo = cargarCacheLocal() || CATALOGO_RESPALDO;
+    let metodoPago = "pago_movil";
+    let tipoArchivo = "todos";
+
+    const $ = (id) => document.getElementById(id);
+    const round2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
+    const fmtUsd = (n) => "$" + round2(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const fmtBs = (n) => round2(n).toLocaleString("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " Bs.";
+
+    function cargarCacheLocal() {
+      try {
+        const raw = localStorage.getItem(LS_CATALOGO);
+        const parsed = raw ? JSON.parse(raw) : null;
+        return Array.isArray(parsed) && parsed.length ? parsed : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function guardarCacheLocal(data) {
+      try {
+        localStorage.setItem(LS_CATALOGO, JSON.stringify(data.slice(0, 300)));
+      } catch (_) {}
+    }
+
+    function guardarConfig() {
+      try {
+        localStorage.setItem(LS_CONFIG, JSON.stringify({
+          bcv: $("tasa-bcv").value,
+          binance: $("tasa-binance").value,
+          margen: $("margen").value,
+          cashea: $("recargo-cashea").value,
+          chkMargen: $("chk-margen").checked,
+          chkBrecha: $("chk-brecha").checked,
+          chkCashea: $("chk-cashea").checked,
+          chkComision: $("chk-comision").checked,
+          metodoPago
+        }));
+      } catch (_) {}
+    }
+
+    function restaurarConfig() {
+      try {
+        const raw = localStorage.getItem(LS_CONFIG);
+        if (!raw) return;
+        const c = JSON.parse(raw);
+        if (c.bcv) $("tasa-bcv").value = c.bcv;
+        if (c.binance) $("tasa-binance").value = c.binance;
+        if (c.margen) $("margen").value = c.margen;
+        if (c.cashea) $("recargo-cashea").value = c.cashea;
+        if (typeof c.chkMargen === "boolean") $("chk-margen").checked = c.chkMargen;
+        if (typeof c.chkBrecha === "boolean") $("chk-brecha").checked = c.chkBrecha;
+        if (typeof c.chkCashea === "boolean") $("chk-cashea").checked = c.chkCashea;
+        if (typeof c.chkComision === "boolean") $("chk-comision").checked = c.chkComision;
+        if (c.metodoPago) {
+          metodoPago = c.metodoPago;
+          document.querySelectorAll("#filtros-pago .btn-pago").forEach((b) => {
+            b.classList.toggle("active", b.dataset.pago === metodoPago);
+          });
+        }
+      } catch (_) {}
+    }
+
+    function calcular(item) {
+      const bcv = parseFloat($("tasa-bcv").value) || 1;
+      const binance = parseFloat($("tasa-binance").value) || 1;
+      const margen = $("chk-margen").checked ? (parseFloat($("margen").value) || 0) / 100 : 0;
+      const brecha = $("chk-brecha").checked ? (binance / bcv) : 1;
+      const casheaMult = (metodoPago === "cashea" && $("chk-cashea").checked)
+        ? 1 + ((parseFloat($("recargo-cashea").value) || 0) / 100)
+        : 1;
+
+      const factor = (1 + margen) * brecha * casheaMult;
+      const ventaUsd = item.precio_base * factor;
+      const ventaBs = ventaUsd * bcv;
+      const comisionUsd = item.precio_base * 0.20;
+
+      return { ventaUsd, ventaBs, comisionUsd };
+    }
+
+    function aplicarFiltrosLocales() {
+      const q = $("buscador").value.trim().toLowerCase();
+      return catalogo.filter((i) => {
+        const tipoItem = (i.tipo || "").toLowerCase();
+        const pasaTipo = tipoArchivo === "todos" || tipoItem === tipoArchivo;
+        const pasaTexto = !q || `${i.codigo} ${i.modelo} ${i.desc} ${i.proveedor} ${i.archivo || ""} ${tipoItem}`.toLowerCase().includes(q);
+        return pasaTipo && pasaTexto;
+      });
+    }
+
+    function pintarResultados(lista, etiqueta) {
+      $("estado-busqueda").textContent = ` · ${lista.length} resultado(s) (${etiqueta})`;
+
+      if (!lista.length) {
+        $("resultados").innerHTML = `<div class="panel">No se encontraron coincidencias.</div>`;
+        return;
+      }
+
+      $("resultados").innerHTML = lista.slice(0, 80).map((item) => {
+        const c = calcular(item);
+        const mostrarCom = $("chk-comision").checked;
+        const textoWs = `${item.modelo} — ${item.desc}\n• Precio (${metodoPago.replace("_", " ")}): ${fmtUsd(c.ventaUsd)} (${fmtBs(c.ventaBs)})`;
+
+        return `
+          <div class="item">
+            <div>
+              <div class="prov">${item.proveedor} · Cód: ${item.codigo}</div>
+              ${item.archivo ? `<div class="archivo">Archivo: ${item.archivo}</div>` : ""}
+              <div class="modelo">${item.modelo}</div>
+              <div class="desc">${item.desc}</div>
+            </div>
+            <div>
+              <div class="precio-box">
+                <div class="precio-main">${item.precio_base > 0 ? (metodoPago === "pago_movil" ? fmtBs(c.ventaBs) : fmtUsd(c.ventaUsd)) : "Sin precio base detectado"}</div>
+                <div class="precio-sec">${item.precio_base > 0 ? (metodoPago === "pago_movil" ? "Ref. BCV: " + fmtUsd(c.ventaUsd) : "Ref. Bs.: " + fmtBs(c.ventaBs)) : "Revisa el texto extraído"}</div>
+                ${mostrarCom ? `<div class="meta">Base: ${fmtUsd(item.precio_base)} · Comisión (20%): ${fmtUsd(c.comisionUsd)}</div>` : ""}
+              </div>
+              <button class="btn-copy" style="margin-top:8px;" onclick='navigator.clipboard.writeText(${JSON.stringify(textoWs)})'>Copiar para WhatsApp</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function ejecutarBusqueda(forceRefresh = false) {
+      const q = $("buscador").value.trim();
+      const btnB = $("btn-buscar");
+      const btnR = $("btn-refrescar");
+      btnB.disabled = true;
+      btnR.disabled = true;
+      $("estado-busqueda").textContent = forceRefresh
+        ? " · Refrescando archivos desde Drive..."
+        : " · Consultando catálogo...";
+
+      let origen = "Caché local";
+      try {
+        const url = `${ENDPOINT_APPS_SCRIPT}?q=${encodeURIComponent(q)}${forceRefresh ? "&refresh=1" : ""}`;
+        const res = await fetch(url, { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        if (Array.isArray(data) && data.length) {
+          catalogo = data;
+          if (!q) guardarCacheLocal(data);
+          origen = forceRefresh ? "Drive actualizado" : "Drive / Caché";
+        }
+      } catch (_) {
+        origen = "Caché / Respaldo local";
+      }
+
+      pintarResultados(aplicarFiltrosLocales(), `${origen}${q ? " · '" + q + "'" : ""}`);
+      btnB.disabled = false;
+      btnR.disabled = false;
+    }
+
+    document.querySelectorAll("#filtros-tipo .btn-pago").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#filtros-tipo .btn-pago").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        tipoArchivo = btn.dataset.tipo;
+        pintarResultados(aplicarFiltrosLocales(), `Filtro: ${tipoArchivo}`);
+      });
+    });
+
+    document.querySelectorAll("#filtros-pago .btn-pago").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#filtros-pago .btn-pago").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        metodoPago = btn.dataset.pago;
+
+        if (metodoPago === "cashea") {
+          $("chk-margen").checked = true;
+          $("chk-brecha").checked = true;
+          $("chk-cashea").checked = true;
+        } else if (metodoPago === "pago_movil") {
+          $("chk-margen").checked = true;
+          $("chk-brecha").checked = true;
+          $("chk-cashea").checked = false;
+        } else if (metodoPago === "efectivo") {
+          $("chk-margen").checked = true;
+          $("chk-brecha").checked = false;
+          $("chk-cashea").checked = false;
+        }
+        guardarConfig();
+        pintarResultados(aplicarFiltrosLocales(), `Pago: ${metodoPago.replace("_", " ")}`);
+      });
+    });
+
+    $("btn-buscar").addEventListener("click", () => ejecutarBusqueda(false));
+    $("btn-refrescar").addEventListener("click", () => ejecutarBusqueda(true));
+    $("buscador").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") ejecutarBusqueda(false);
+    });
+
+    ["tasa-bcv", "tasa-binance", "margen", "recargo-cashea", "chk-margen", "chk-brecha", "chk-cashea", "chk-comision"]
+      .forEach((id) => $(id).addEventListener("input", () => {
+        guardarConfig();
+        pintarResultados(aplicarFiltrosLocales(), "Recálculo en vivo");
+      }));
+
+    restaurarConfig();
+    pintarResultados(aplicarFiltrosLocales(), "Listo · Pulsa Buscar o Refrescar Drive");
+  </script>
+</body>
+</html>
