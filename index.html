@@ -13,7 +13,6 @@
       --muted: #94a3b8;
       --accent: #38bdf8;
       --ok: #22c55e;
-      --warn: #f59e0b;
       --err: #ef4444;
       --border: #334155;
     }
@@ -103,18 +102,6 @@
       padding: 14px;
       margin-bottom: 14px;
     }
-    .detalle-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 10px;
-      margin-top: 10px;
-    }
-    .box-calc {
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px;
-    }
     .lista-lineas {
       max-height: 280px;
       overflow-y: auto;
@@ -162,8 +149,7 @@
       border: 1px solid var(--border);
     }
     .precio-main { font-size: 1.15rem; font-weight: 800; color: var(--ok); }
-    .precio-sec { font-size: 0.88rem; color: var(--text); margin-top: 2px; }
-    .meta { font-size: 0.78rem; color: var(--warn); margin-top: 6px; }
+    .precio-sec { font-size: 0.9rem; color: var(--text); margin-top: 2px; }
     .btn-copy {
       width: 100%;
       padding: 8px;
@@ -190,9 +176,9 @@
     <div id="error-box" class="error-box"></div>
 
     <div class="panel">
-      <label for="buscador">¿Qué producto, modelo o código buscas? (Ej: disco duro, router, wr1500)</label>
+      <label for="buscador">¿Qué producto, modelo o código buscas?</label>
       <div class="search-row">
-        <input id="buscador" type="text" placeholder="Escribe por ejemplo: disco duro" />
+        <input id="buscador" type="text" placeholder="Ej: disco duro, wr1500..." />
         <button id="btn-buscar" class="btn-buscar" type="button">Buscar</button>
         <button id="btn-refrescar" class="btn-refrescar" type="button">Refrescar Drive</button>
       </div>
@@ -210,9 +196,9 @@
       <div style="margin-top:12px;">
         <label>Método de pago (activa/desactiva fórmulas):</label>
         <div class="pagos" id="filtros-pago">
-          <button class="btn-pago active" data-pago="pago_movil" type="button">Pago Móvil (Bs. BCV + Brecha)</button>
-          <button class="btn-pago" data-pago="efectivo" type="button">Efectivo ($)</button>
-          <button class="btn-pago" data-pago="cashea" type="button">Cashea (+10%)</button>
+          <button class="btn-pago" data-pago="cashea" type="button">Cashea</button>
+          <button class="btn-pago active" data-pago="pago_movil" type="button">Pago Normal / Móvil</button>
+          <button class="btn-pago" data-pago="efectivo" type="button">Divisa</button>
         </div>
       </div>
 
@@ -220,7 +206,6 @@
         <label><input id="chk-margen" type="checkbox" checked /> Activar ganancia (30%)</label>
         <label><input id="chk-brecha" type="checkbox" checked /> Activar ajuste Binance/BCV</label>
         <label><input id="chk-cashea" type="checkbox" checked /> Activar recargo Cashea (+10%)</label>
-        <label><input id="chk-comision" type="checkbox" checked /> Mostrar comisión técnico (20%)</label>
       </div>
 
       <div class="grid-params">
@@ -257,11 +242,8 @@
     const LS_CATALOGO = "crj_catalogo_cache_v2";
 
     const CATALOGO_RESPALDO = [
-      { codigo: "202421", modelo: "AD1TBS20S3S", desc: "DISCO DURO SOLIDO ADDLINK S20 1TB SSD 2.5 SATA 3 6GB/S", proveedor: "GAHLTECH · Excel", archivo: "LISTA DE PRECIO GAHLTECH 30-11- 2026.xlsx", precio_base: 123.36, tipo: "excel" },
-      { codigo: "202419", modelo: "AD256GBS20S3S", desc: "DISCO DURO SOLIDO ADDLINK S20 256GB SSD 2.5 SATA 3 6GB/S", proveedor: "GAHLTECH · Excel", archivo: "LISTA DE PRECIO GAHLTECH 30-11- 2026.xlsx", precio_base: 37.13, tipo: "excel" },
-      { codigo: "208884", modelo: "SPT-SSD252T", desc: "DISCO DURO SOLIDO SPIDERTEC CRADLE 2TB SSD 2.5 SATA III 6GB/S 3D NAND", proveedor: "GAHLTECH · Excel", archivo: "LISTA DE PRECIO GAHLTECH 30-11- 2026.xlsx", precio_base: 218.43, tipo: "excel" },
-      { codigo: "209375", modelo: "HTM2ST128G", desc: "DISCO DURO SOLIDO HYUNDAI 128GB M.2 2280 SATA 3 6GB/s", proveedor: "GAHLTECH · Excel", archivo: "LISTA DE PRECIO GAHLTECH 30-11- 2026.xlsx", precio_base: 26.37, tipo: "excel" },
-      { codigo: "206060", modelo: "WR1500", desc: "Router Cudy WR1500 WiFi 6 AX1500 Dual Band 4 Puertos Gigabit 4 Antenas", proveedor: "GAHLTECH · Excel", archivo: "LISTA DE PRECIO GAHLTECH 30-11- 2026.xlsx", precio_base: 30.86, tipo: "excel" }
+      { codigo: "206060", modelo: "WR1500", desc: "Router Cudy WR1500 WiFi 6 AX1500 Dual Band 4 Puertos Gigabit 4 Antenas", proveedor: "GAHLTECH · Excel", archivo: "LISTA DE PRECIO GAHLTECH 30-11- 2026.xlsx", precio_base: 30.86, tipo: "excel" },
+      { codigo: "202421", modelo: "AD1TBS20S3S", desc: "DISCO DURO SOLIDO ADDLINK S20 1TB SSD 2.5 SATA 3 6GB/S", proveedor: "GAHLTECH · Excel", archivo: "LISTA DE PRECIO GAHLTECH 30-11- 2026.xlsx", precio_base: 123.36, tipo: "excel" }
     ];
 
     let catalogo = cargarCacheLocal() || CATALOGO_RESPALDO;
@@ -306,21 +288,18 @@
       const binance = parseFloat($("tasa-binance").value) || 1;
       const margen = $("chk-margen").checked ? (parseFloat($("margen").value) || 0) / 100 : 0;
       const brecha = $("chk-brecha").checked ? (binance / bcv) : 1;
-      const casheaRecargo = $("chk-cashea").checked ? (1 + ((parseFloat($("recargo-cashea").value) || 0) / 100)) : 1;
+      const casheaMult = (metodoPago === "cashea" && $("chk-cashea").checked)
+        ? 1 + ((parseFloat($("recargo-cashea").value) || 0) / 100)
+        : 1;
 
-      const factorNormal = (1 + margen) * brecha;
-      const factorCashea = factorNormal * casheaRecargo;
+      const factor = (1 + margen) * brecha * casheaMult;
+      const usd = item.precio_base * factor;
+      const bs = usd * bcv;
+      return { usd, bs };
+    }
 
-      const normalUsd = item.precio_base * factorNormal;
-      const normalBs = normalUsd * bcv;
-      const casheaUsd = item.precio_base * factorCashea;
-      const casheaBs = casheaUsd * bcv;
-      const comisionUsd = item.precio_base * 0.20;
-
-      const activoUsd = metodoPago === "cashea" ? casheaUsd : normalUsd;
-      const activoBs = metodoPago === "cashea" ? casheaBs : normalBs;
-
-      return { normalUsd, normalBs, casheaUsd, casheaBs, comisionUsd, activoUsd, activoBs };
+    function textoSoloBsYUsd(item, c) {
+      return `${item.modelo} — ${item.desc}\n• Pago en Bs.: ${fmtBs(c.bs)} (${fmtUsd(c.usd)})`;
     }
 
     function aplicarFiltrosLocales() {
@@ -339,66 +318,41 @@
 
       $("estado-busqueda").textContent = ` · ${lista.length} línea(s) (${etiqueta})`;
 
-      // Selector desplegable de todas las coincidencias
       $("selector-coincidencias").innerHTML = lista.length
-        ? lista.map((it, idx) => `<option value="${idx}" ${idx === indiceSeleccionado ? "selected" : ""}>[${it.proveedor}] ${it.codigo} — ${it.desc} (Base: ${fmtUsd(it.precio_base)})</option>`).join("")
+        ? lista.map((it, idx) => `<option value="${idx}" ${idx === indiceSeleccionado ? "selected" : ""}>[${it.proveedor}] ${it.codigo} — ${it.desc}</option>`).join("")
         : `<option value="">Sin coincidencias</option>`;
 
-      // Lista interactiva de todas las líneas
       $("lista-lineas").innerHTML = lista.length
         ? lista.map((it, idx) => {
             const c = calcular(it);
             return `
               <div class="fila-linea ${idx === indiceSeleccionado ? "selected" : ""}" onclick="seleccionarIndice(${idx})">
                 <div><strong>${it.proveedor}</strong> · ${it.codigo} — ${it.desc}</div>
-                <div style="white-space:nowrap;color:var(--ok);font-weight:700;">${fmtUsd(c.activoUsd)} / ${fmtBs(c.activoBs)}</div>
+                <div style="white-space:nowrap;color:var(--ok);font-weight:700;">${fmtBs(c.bs)} (${fmtUsd(c.usd)})</div>
               </div>
             `;
           }).join("")
         : `<div class="fila-linea">No hay líneas que coincidan con tu búsqueda.</div>`;
 
-      // Panel de cálculo completo del ítem seleccionado
       if (selItem) {
         const c = calcular(selItem);
-        const textoWs = [
-          `*${selItem.modelo}* — ${selItem.desc}`,
-          `• Pago Normal: ${fmtUsd(c.normalUsd)} (${fmtBs(c.normalBs)})`,
-          `• Pago Cashea (+10%): ${fmtUsd(c.casheaUsd)} (${fmtBs(c.casheaBs)})`
-        ].join("\n");
-
+        const textoWs = textoSoloBsYUsd(selItem, c);
         $("detalle-seleccion").innerHTML = `
           <div class="prov">Ítem seleccionado · ${selItem.proveedor} (${selItem.archivo || ""})</div>
           <div class="modelo">${selItem.codigo} — ${selItem.desc}</div>
-          <div class="detalle-grid">
-            <div class="box-calc">
-              <div class="desc">Precio Base ($)</div>
-              <div class="precio-main">${fmtUsd(selItem.precio_base)}</div>
-            </div>
-            <div class="box-calc">
-              <div class="desc">Pago Normal ($ BCV / Bs.)</div>
-              <div class="precio-main">${fmtUsd(c.normalUsd)}</div>
-              <div class="precio-sec">${fmtBs(c.normalBs)}</div>
-            </div>
-            <div class="box-calc">
-              <div class="desc">Pago Cashea +10% ($ BCV / Bs.)</div>
-              <div class="precio-main">${fmtUsd(c.casheaUsd)}</div>
-              <div class="precio-sec">${fmtBs(c.casheaBs)}</div>
-            </div>
-            <div class="box-calc">
-              <div class="desc">Comisión Técnica (20% sobre base)</div>
-              <div class="precio-main" style="color:var(--warn);">${fmtUsd(c.comisionUsd)}</div>
-            </div>
+          <div class="precio-box" style="margin-top:8px;">
+            <div class="precio-main">${fmtBs(c.bs)}</div>
+            <div class="precio-sec">${fmtUsd(c.usd)}</div>
           </div>
-          <button class="btn-copy" style="margin-top:10px;" onclick='navigator.clipboard.writeText(${JSON.stringify(textoWs)})'>Copiar cotización completa para WhatsApp</button>
+          <button class="btn-copy" style="margin-top:10px;" onclick='navigator.clipboard.writeText(${JSON.stringify(textoWs)})'>Copiar (Bs. y $)</button>
         `;
       } else {
-        $("detalle-seleccion").innerHTML = `<div class="desc">Selecciona o busca un producto para calcular la fórmula.</div>`;
+        $("detalle-seleccion").innerHTML = `<div class="desc">Selecciona o busca un producto.</div>`;
       }
 
-      // Tarjetas inferiores
       $("resultados").innerHTML = lista.map((item, idx) => {
         const c = calcular(item);
-        const mostrarCom = $("chk-comision").checked;
+        const textoWs = textoSoloBsYUsd(item, c);
         return `
           <div class="item ${idx === indiceSeleccionado ? "selected" : ""}" onclick="seleccionarIndice(${idx})">
             <div>
@@ -409,10 +363,10 @@
             </div>
             <div>
               <div class="precio-box">
-                <div class="precio-main">${metodoPago === "pago_movil" ? fmtBs(c.activoBs) : fmtUsd(c.activoUsd)}</div>
-                <div class="precio-sec">${metodoPago === "pago_movil" ? "Ref. BCV: " + fmtUsd(c.activoUsd) : "Ref. Bs.: " + fmtBs(c.activoBs)}</div>
-                ${mostrarCom ? `<div class="meta">Base: ${fmtUsd(item.precio_base)} · Comisión (20%): ${fmtUsd(c.comisionUsd)}</div>` : ""}
+                <div class="precio-main">${fmtBs(c.bs)}</div>
+                <div class="precio-sec">${fmtUsd(c.usd)}</div>
               </div>
+              <button class="btn-copy" style="margin-top:8px;" onclick='event.stopPropagation();navigator.clipboard.writeText(${JSON.stringify(textoWs)})'>Copiar (Bs. y $)</button>
             </div>
           </div>
         `;
@@ -431,9 +385,7 @@
       btnB.disabled = true;
       btnR.disabled = true;
       mostrarError("");
-      $("estado-busqueda").textContent = forceRefresh
-        ? " · Leyendo carpeta en Drive (puede tardar unos segundos)..."
-        : " · Consultando...";
+      $("estado-busqueda").textContent = forceRefresh ? " · Leyendo carpeta en Drive..." : " · Consultando...";
 
       let origen = "Caché local";
       try {
@@ -444,13 +396,11 @@
         try {
           data = JSON.parse(rawText);
         } catch (_) {
-          throw new Error("La Web App no devolvió JSON válido (revisa permisos 'Cualquier persona' o ejecución del script).");
+          throw new Error("La Web App no devolvió JSON válido.");
         }
-
         if (data && data.ok === false) {
           throw new Error("Error en Apps Script: " + (data.error || "desconocido"));
         }
-
         const listaRecibida = Array.isArray(data) ? data : (Array.isArray(data.items) ? data.items : null);
         if (listaRecibida && listaRecibida.length) {
           catalogo = listaRecibida;
@@ -460,7 +410,7 @@
           origen = "Drive sin coincidencias";
         }
       } catch (err) {
-        mostrarError(String(err.message || err) + " — Mostrando datos disponibles en caché/respaldo.");
+        mostrarError(String(err.message || err));
         origen = "Caché / Respaldo local";
       }
 
@@ -514,12 +464,12 @@
       if (e.key === "Enter") ejecutarBusqueda(false);
     });
 
-    ["tasa-bcv", "tasa-binance", "margen", "recargo-cashea", "chk-margen", "chk-brecha", "chk-cashea", "chk-comision"]
+    ["tasa-bcv", "tasa-binance", "margen", "recargo-cashea", "chk-margen", "chk-brecha", "chk-cashea"]
       .forEach((id) => $(id).addEventListener("input", () => {
         renderizarTodo(aplicarFiltrosLocales(), "Recálculo en vivo");
       }));
 
-    renderizarTodo(aplicarFiltrosLocales(), "Listo · Escribe 'disco duro' y pulsa Buscar");
+    renderizarTodo(aplicarFiltrosLocales(), "Listo");
   </script>
 </body>
 </html>
